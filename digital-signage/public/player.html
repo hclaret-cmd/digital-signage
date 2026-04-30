@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ca">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Signage - IES Mollerussa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #000;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #slide-container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            text-align: center;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        #slide-titol {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+            color: #fff;
+            line-height: 1.2;
+        }
+
+        #slide-contingut {
+            font-size: 1.4rem;
+            color: #ccc;
+            max-width: 900px;
+            line-height: 1.7;
+        }
+
+        #slide-numero {
+            position: fixed;
+            bottom: 20px;
+            right: 30px;
+            font-size: 1rem;
+            color: #555;
+        }
+
+        #logo {
+            position: fixed;
+            top: 20px;
+            left: 30px;
+            font-size: 1.1rem;
+            color: #555;
+            font-weight: bold;
+        }
+
+        #pantalla-bloquejada {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: #000;
+        }
+
+        #pantalla-bloquejada p {
+            font-size: 2rem;
+            color: #444;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="logo">IES Mollerussa</div>
+
+    <div id="slide-container">
+        <div id="slide-titol">Carregant...</div>
+        <div id="slide-contingut"></div>
+    </div>
+
+    <div id="pantalla-bloquejada">
+        <p>⬛ Fora de servei</p>
+    </div>
+
+    <div id="slide-numero"></div>
+
+    <script>
+        // Llegeix l'ID de pantalla de l'URL (?screen=1)
+        const params = new URLSearchParams(window.location.search);
+        const screenId = params.get('screen') || 1;
+
+        let slides = [];
+        let indexActual = 0;
+        let intervalId = null;
+
+        // Mostra una diapositiva
+        function mostrarSlide(i) {
+            const slide = slides[i];
+            if (!slide) return;
+
+            const container = document.getElementById('slide-container');
+            container.style.animation = 'none';
+            container.offsetHeight; // reinicia l'animació
+            container.style.animation = 'fadeIn 1s ease-in-out';
+
+            document.getElementById('slide-titol').innerText = slide.title || '';
+            document.getElementById('slide-contingut').innerText = slide.content || '';
+            document.getElementById('slide-numero').innerText = (i + 1) + ' / ' + slides.length;
+        }
+
+        // Mostra la pantalla bloquejada
+        function mostrarBloqueig() {
+            document.getElementById('slide-container').style.display = 'none';
+            document.getElementById('pantalla-bloquejada').style.display = 'flex';
+            document.getElementById('slide-numero').style.display = 'none';
+            if (intervalId) clearInterval(intervalId);
+        }
+
+        // Arrenca el slideshow
+        function iniciarSlideshow() {
+            if (slides.length === 0) return;
+            mostrarSlide(indexActual);
+            if (intervalId) clearInterval(intervalId);
+            intervalId = setInterval(() => {
+                indexActual = (indexActual + 1) % slides.length;
+                mostrarSlide(indexActual);
+            }, 8000); // canvia cada 8 segons
+        }
+
+        // Crida l'API per obtenir el contingut
+        async function carregarContingut() {
+            try {
+                const resposta = await fetch('/api/screen/' + screenId + '/content');
+                const dades = await resposta.json();
+
+                if (dades.is_blocked) {
+                    mostrarBloqueig();
+                    return;
+                }
+
+                slides = dades.slides || [];
+                iniciarSlideshow();
+
+            } catch (error) {
+                document.getElementById('slide-titol').innerText = 'Error de connexió';
+                document.getElementById('slide-contingut').innerText = 'No s\'ha pogut connectar amb el servidor.';
+            }
+        }
+
+        // Arrenca tot
+        carregarContingut();
+
+        // Actualitza el contingut cada 60 segons (sense recarregar la pàgina)
+        setInterval(carregarContingut, 60000);
+    </script>
+
+</body>
+
+</html>
