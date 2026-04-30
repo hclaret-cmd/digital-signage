@@ -3,63 +3,63 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Slide;
+use App\Models\Playlist;
 use Illuminate\Http\Request;
 
 class SlideController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        //
+        $slides = Slide::all();
+        return view('admin.slides.index', compact('slides'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $playlists = Playlist::all();
+        return view('admin.slides.create', compact('playlists'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'type' => 'required|in:image,video',
+            'content' => 'required|string',
+            'duration' => 'required|integer|min:1',
+            'playlist_id' => 'required|exists:playlists,id',
+        ]);
+
+        Slide::create($validated);
+
+        return redirect()->route('admin.slides.index')->with('success', 'Slide created successfully.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
+    public function edit(Slide $slide)
     {
-        //
+        $playlists = Playlist::all();
+        return view('admin.slides.edit', compact('slide', 'playlists'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Slide $slide)
     {
-        //
+        $validated = $request->validate([
+            'title' => 'required|string|max:255',
+            'type' => 'required|in:image,video',
+            'content' => 'required|string',
+            'duration' => 'required|integer|min:1',
+            'playlist_id' => 'required|exists:playlists,id',
+        ]);
+
+        $slide->update($validated);
+
+        return redirect()->route('admin.slides.index')->with('success', 'Slide updated successfully.');
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Slide $slide)
     {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
+        $slide->delete();
+        return redirect()->route('admin.slides.index')->with('success', 'Slide deleted successfully.');
     }
 }
